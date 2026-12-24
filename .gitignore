@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+*.local
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+playwright-report/
+test-results/
+runs/
+*.pt
+*.onnx
+*.engine
