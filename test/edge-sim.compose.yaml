@@ -1,0 +1,11 @@
+services:
+  edge:
+    image: yolo-flow-vision:demo
+    build:
+      target: demo
+    networks:
+      - test_centre
+networks:
+  test_centre:
+    external: true
+    name: yolo-flow-verify_default

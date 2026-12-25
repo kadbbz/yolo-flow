@@ -1,0 +1,87 @@
+name: yolo-flow-centre
+services:
+  centre:
+    build:
+      context: ../..
+      dockerfile: docker/centre/Dockerfile
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${CENTRE_HTTP_BIND:-0.0.0.0}:${CENTRE_HTTP_PORT:-8080}:8080"
+      - "${CENTRE_MQTT_BIND:-0.0.0.0}:${CENTRE_MQTT_PORT:-1883}:1883"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: yolo_flow
+      MYSQL_USER: yolo_flow
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-local-yolo-flow-db}"
+      MYSQL_TLS_CA: /run/mysql-ca/ca.pem
+      MINIO_HOST: minio
+      MINIO_ROOT_USER: yolo_flow
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-local-yolo-flow-storage}"
+      WORKER_TOKEN_FILE: /run/yolo-flow/worker-token
+      PUBLIC_HTTP_PORT: "${CENTRE_HTTP_PORT:-8080}"
+      CENTRE_PUBLIC_URL: "${CENTRE_PUBLIC_URL:-}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      MQTT_TLS_KEY: "${MQTT_TLS_KEY:-}"
+      MQTT_TLS_CERT: "${MQTT_TLS_CERT:-}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    volumes:
+      - worker_identity:/run/yolo-flow
+      - mysql_ca:/run/mysql-ca:ro
+
+  worker:
+    image: yolo-flow-vision:cpu
+    build:
+      context: ../..
+      dockerfile: docker/python.Dockerfile
+    command: ["python", "-m", "worker.main"]
+    init: true
+    restart: unless-stopped
+    cpus: "${TRAINING_CPUS:-4}"
+    mem_limit: "${TRAINING_MEMORY:-5g}"
+    environment:
+      WORKER_URL: http://centre:8080
+      WORKER_MQTT: "${WORKER_MQTT:-mqtt://centre:1883}"
+      WORKER_TOKEN_FILE: /run/yolo-flow/worker-token
+    volumes:
+      - worker_identity:/run/yolo-flow:ro
+    depends_on:
+      - centre
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: yolo_flow
+      MYSQL_USER: yolo_flow
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-local-yolo-flow-db}"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent && (cmp -s /var/lib/mysql/ca.pem /run/mysql-ca/ca.pem || install -m 0444 /var/lib/mysql/ca.pem /run/mysql-ca/ca.pem)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - mysql_ca:/run/mysql-ca
+
+  minio:
+    build:
+      context: ../..
+      dockerfile: docker/centre/minio.Dockerfile
+    restart: unless-stopped
+    command: ["server", "/data", "--address", ":9000"]
+    environment:
+      MINIO_ROOT_USER: yolo_flow
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-local-yolo-flow-storage}"
+    volumes:
+      - minio_data:/data
+volumes:
+  mysql_data:
+  mysql_ca:
+  minio_data:
+  worker_identity:

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22.12"},
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite --config package/console/vite.config.ts",
     "server": "tsx package/centre/main.ts",
@@ -13,10 +15,10 @@
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",
-    "aedes": "0.51.3",
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "aedes": "^2.2.0",
     "antd": "^5.27.6",
     "express": "^5.1.0",
-    "minio": "^8.0.6",
     "mysql2": "^3.15.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
@@ -31,6 +33,7 @@
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^4.7.0",
     "mqtt": "^5.14.1",
+    "playwright": "^1.66.1",
     "tsx": "^4.20.5",
     "typescript": "~5.9.2",
     "vite": "^7.1.3"

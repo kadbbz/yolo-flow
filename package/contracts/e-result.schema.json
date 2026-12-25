@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "YOLO flow E 判定结果",
+  "description": "仅定义 MQTT yolo-flow/results/{edge_id}/{station_id} 的出站契约，QoS 1，无保留消息。",
+  "type": "object",
+  "properties": {
+    "edge_id": {"type":"string","minLength":1},
+    "station_id": {"type":"string","minLength":1},
+    "work_mode": {"enum":["DISCRETE","CONTINUOUS"]},
+    "inspection_id": {"type":"string","minLength":1},
+    "event_id": {"type":"string","minLength":1},
+    "has_defect": {"type":"boolean"},
+    "timestamp": {"type":"string","format":"date-time"},
+    "capture_time": {"type":"string","format":"date-time"},
+    "model_version": {"type":"string","minLength":1},
+    "config_version": {"type":"integer","minimum":0},
+    "workpiece_id": {"type":"string","minLength":1},
+    "product_sn": {"type":["string","null"]},
+    "batch_id": {"type":"string","minLength":1},
+    "slice_index": {"type":"integer","minimum":0},
+    "position_source": {"enum":["ENCODER","VISION"]},
+    "position_unit": {"enum":["mm","px"]},
+    "segment_start": {"type":"number","minimum":0},
+    "segment_end": {"type":"number","exclusiveMinimum":0}
+  },
+  "required":["edge_id","station_id","work_mode","inspection_id","event_id","has_defect","timestamp","capture_time","model_version","config_version"],
+  "additionalProperties":false,
+  "oneOf":[
+    {
+      "properties":{"work_mode":{"const":"DISCRETE"},"batch_id":false,"slice_index":false,"position_source":false,"position_unit":false,"segment_start":false,"segment_end":false},
+      "required":["workpiece_id"]
+    },
+    {
+      "properties":{"work_mode":{"const":"CONTINUOUS"},"workpiece_id":false,"product_sn":false},
+      "required":["batch_id","slice_index","position_source","position_unit","segment_start","segment_end"],
+      "if":{"properties":{"position_source":{"const":"ENCODER"}}},
+      "then":{"properties":{"position_unit":{"const":"mm"}}}
+    }
+  ]
+}

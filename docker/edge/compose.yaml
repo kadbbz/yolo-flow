@@ -1,0 +1,16 @@
+name: yolo-flow-edge
+services:
+  edge:
+    image: yolo-flow-vision:cpu
+    build:
+      context: ../..
+      dockerfile: docker/python.Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      CENTRE_URL: "${CENTRE_URL:?CENTRE_URL is required}"
+      EDGE_DATA: /var/lib/yolo-flow
+    volumes:
+      - edge_data:/var/lib/yolo-flow
+volumes:
+  edge_data:

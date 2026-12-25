@@ -1,0 +1,12 @@
+services:
+  centre:
+    environment:
+      MQTT_TLS_KEY: /run/centre-tls/server.key
+      MQTT_TLS_CERT: /run/centre-tls/fullchain.pem
+      COOKIE_SECURE: "true"
+      CENTRE_PUBLIC_URL: "${CENTRE_PUBLIC_URL:?set the Centre HTTPS URL}"
+    volumes:
+      - "${MQTT_TLS_DIRECTORY:?set the path of the certificate directory}:/run/centre-tls:ro"
+  worker:
+    environment:
+      WORKER_MQTT: ""

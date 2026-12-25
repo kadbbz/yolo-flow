@@ -1,0 +1,10 @@
+opencv-python-headless==4.11.0.86
+numpy==2.2.6
+PyYAML==6.0.3
+lap==0.5.12
+matplotlib>=3.9,<4
+Pillow>=11.3,<13
+scipy>=1.15,<2
+psutil>=7.0,<8
+polars>=1.34,<2
+ultralytics-thop>=2.0.18,<3

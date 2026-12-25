@@ -1,0 +1,7 @@
+services:
+  worker:
+    image: yolo-flow-vision:gpu
+    build:
+      args:
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cu128
+    gpus: all

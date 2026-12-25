@@ -67,6 +67,25 @@ class DiscreteTests(unittest.TestCase):
             verdicts.extend(e for e in detector.observe(frame,parts,defects) if e.kind=="inspection")
         self.assertEqual(sorted(e.data["has_defect"] for e in verdicts),[False,True])
 
+    def test_exit_frame_does_not_discard_other_defect_evidence(self):
+        cfg = {**deepcopy(CFG), "defect_classes": [1, 2], "representative": "EXIT"}
+        detector = DiscreteInspection(cfg)
+        results = []
+        for i, y in enumerate([.35, .52, .68, .805, .79, .86]):
+            frame, parts, defects = packet(i, y, .85 if i == 0 else None)
+            if i == 1:
+                defects.append(Detection(2, "dent", .56, Box(.4, y-.01, .5, y+.02)))
+            results.extend(e for e in detector.observe(frame, parts, defects) if e.kind == "inspection")
+        self.assertEqual(len(results), 1)
+        result = results[0]
+        self.assertTrue(result.data["has_defect"])
+        self.assertEqual(result.frame.frame_id, "3")
+        self.assertEqual(
+            {frame.frame_id: [d.class_id for d in labels if d.role == "DEFECT"]
+             for frame, labels in result.extra_evidence},
+            {"0": [1], "1": [2]},
+        )
+
 
 class ContinuousTests(unittest.TestCase):
     def test_directional_sampling_preserves_remainder(self):
@@ -103,3 +122,23 @@ class ContinuousTests(unittest.TestCase):
         strip = StripInspection(deepcopy(CFG))
         self.assertEqual(strip.missing(0,0)[0].data["reason"],"missing_slice")
         self.assertFalse(any(e.data.get("has_defect") is False for e in strip.finish()))
+
+    def test_visual_position_maps_along_the_material(self):
+        strip = StripInspection({**deepcopy(CFG), "position_source": "VISION", "fov": 200, "step": 160})
+        first = Detection(1, "scratch", .85, Box(.40, .09, .45, .11))
+        second = Detection(1, "scratch", .7, Box(.40, .89, .45, .91))
+        first_frame = Frame("f0", "2026-12-24T08:00:00.000Z", 100, 100, b"f0")
+        second_frame = Frame("f1", "2026-12-24T08:00:00.100Z", 100, 100, b"f1")
+        strip.submit(0, 0, first_frame, [first])
+        out = strip.submit(1, 160, second_frame, [second]) + strip.finish()
+        results = [event for event in out if event.kind == "inspection"]
+        self.assertEqual([event.data["has_defect"] for event in results], [False, True])
+        self.assertEqual(len(results[1].data["defects"]), 1)
+        self.assertAlmostEqual(results[1].data["defects"][0]["position"], 180)
+        self.assertEqual(results[1].frame.frame_id, "f0")
+
+    def test_large_position_jump_cannot_allocate_an_unbounded_batch(self):
+        sampler = DistanceSampler(160, origin=0, tolerance=8)
+        with self.assertRaises(ValueError):
+            sampler.feed(10**9)
+        self.assertEqual(sampler.next_index, 0)
